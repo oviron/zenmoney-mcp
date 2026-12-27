@@ -411,9 +411,14 @@ export function validateDiffResponse(resp: unknown): DiffResponse {
   return r as unknown as DiffResponse;
 }
 
+/**
+ * Covers the whole exchange, body included. Below the 60 s an MCP client waits
+ * by default, so that the caller gets our error, with the ids of an uncertain write.
+ */
 function defaultTimeoutMs(): number {
   const fromEnv = Number(process.env.ZENMONEY_TIMEOUT_MS);
-  return Number.isFinite(fromEnv) && fromEnv > 0 ? fromEnv : 30_000;
+  // Above 2^31-1 Node's timers overflow and fire at once
+  return Number.isInteger(fromEnv) && fromEnv > 0 && fromEnv <= 2 ** 31 - 1 ? fromEnv : 30_000;
 }
 
 function retryAfterMs(response: Response): number | undefined {

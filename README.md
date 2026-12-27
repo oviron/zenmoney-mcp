@@ -2,7 +2,7 @@
 
 MCP server for [ZenMoney](https://zenmoney.ru) — access your personal finance data from any MCP-compatible AI client (Claude Desktop, Cursor, etc.).
 
-Fork of [artarasov/zenmoney-mcp](https://github.com/artarasov/zenmoney-mcp). Branch `oviron` is upstream `main` plus the `patch/*` branches below, each sent upstream as its own pull request. See [What this fork changes](#what-this-fork-changes). Quick start below installs upstream from npm; to run this fork, see [Running this fork](#running-this-fork).
+Fork of [artarasov/zenmoney-mcp](https://github.com/artarasov/zenmoney-mcp). Branch `oviron` is upstream `main` plus the changes below. See [What this fork changes](#what-this-fork-changes). Quick start below installs upstream from npm; to run this fork, see [Running this fork](#running-this-fork).
 
 ## Features
 
@@ -38,15 +38,15 @@ Fork of [artarasov/zenmoney-mcp](https://github.com/artarasov/zenmoney-mcp). Bra
 
 ## What this fork changes
 
-Each item is one `patch/*` branch off upstream `main`, not merged there yet.
+Upstream 0.5.0 includes the fixes this fork started from: `delete_transaction`, strict names and dates, `show_deleted`, `show_provenance`, full sync replacing state and the request timeout. On top of it the fork adds:
 
-- `delete-transaction`: new `delete_transaction` tool. Takes one id or a list, needs `confirm: true`, and sends nothing if any id is unknown. Deletion marks the transaction deleted, the way the ZenMoney apps do. ZenMoney ignores attempts to un-delete, so `restore_transaction` brings a deleted one back as a copy with a new id and skips one that is already back.
-- `strict-names`: account and category names resolve by id, then exact title, then a unique substring. A name that still matches several entities is an error listing the candidates, and an active account wins over an archived one with the same title. Unknown categories and unknown `list_transactions` filters are errors instead of being dropped.
-- `full-sync-replace`: `sync_data` with `force_full` replaces local state instead of merging into it, so entities removed on the server disappear.
-- `list-provenance`: `[HOLD]` marks unsettled card authorizations; `show_provenance` adds creation time and bank import ids, which tell a re-imported duplicate from a real second operation.
-- `show-deleted`: `show_deleted` includes transactions deleted on the server, marked `[DELETED]`.
-- `validate-dates`: every date parameter must be a real `YYYY-MM-DD` date; `2026-02-30` used to pass.
-- `transfer-same-account`: a transfer to the account it comes from is rejected.
+- Data syncs on its own when it is older than `ZENMONEY_SYNC_TTL`, so `sync_data` is optional.
+- Failed requests are retried when that is safe. A write whose outcome is unknown is reported with its ids, creation takes an optional `id` for a safe retry, and confirmations show what the server kept.
+- `restore_transaction` brings a deleted transaction back as a copy with a new id, since ZenMoney ignores attempts to un-delete, and skips one that is already back.
+- `list_transactions` has more filters, paging and an output cap; `summarize_transactions` gives totals.
+- Debts, budgets, planned operations, and creating and editing categories and simple accounts.
+- Original foreign-currency amounts and merchant links on new transactions.
+- Structured output from the reading tools, a read-only mode, and a choice of ZenMoney's `.app` domain.
 
 ## Planned operations
 
@@ -93,7 +93,7 @@ further changes. Upcoming listings cover future dates only.
 |----------|---------|---------|
 | `ZENMONEY_TOKEN` | — | API token, required |
 | `ZENMONEY_SYNC_TTL` | `30` | Seconds the cached data stays fresh; a tool call after that syncs first. `0` syncs before every call |
-| `ZENMONEY_TIMEOUT_MS` | `30000` | How long one API request may take |
+| `ZENMONEY_TIMEOUT_MS` | `30000` | How long one API request may take, download included. Raise it if the first full sync times out, together with the tool timeout of your MCP client if that is shorter |
 | `ZENMONEY_API_URL` | `https://api.zenmoney.ru` | `https://api.zenmoney.app` where the `.ru` domain is blocked; no other address is accepted, so the token goes only to ZenMoney |
 | `ZENMONEY_READ_ONLY` | off | `true`, `1` or `yes` registers only the tools that read, for clients that must not change anything |
 
@@ -262,7 +262,7 @@ package with bundled dependencies, which `npx` runs straight from its URL:
       "args": [
         "-y",
         "--allow-remote=all",
-        "--package=https://github.com/oviron/zenmoney-mcp/releases/download/v0.4.1-oviron.3/zenmoney-mcp-0.4.1-oviron.3.tgz",
+        "--package=https://github.com/oviron/zenmoney-mcp/releases/download/v0.5.0-oviron.1/zenmoney-mcp-0.5.0-oviron.1.tgz",
         "zenmoney-mcp"
       ],
       "env": { "ZENMONEY_TOKEN": "your_token_here" }

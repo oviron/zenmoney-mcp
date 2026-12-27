@@ -29,6 +29,7 @@ function mockFetch(...answers: (Response | Error)[]) {
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
+  vi.restoreAllMocks();
   vi.useRealTimers();
 });
 
@@ -138,6 +139,41 @@ describe("ZenMoneyAPI", () => {
     expect(err).toBeInstanceOf(ZenMoneyError);
     expect(err.uncertain).toBe(true);
     expect(err.message).toContain("did not answer");
+  });
+
+  it("times out a response whose body never ends", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: string, init: RequestInit) => {
+        const body = new ReadableStream({
+          start(controller) {
+            controller.enqueue(new TextEncoder().encode('{"serverTimestamp":'));
+            init.signal!.addEventListener("abort", () => controller.error(init.signal!.reason));
+          },
+        });
+        return new Response(body, { status: 200 });
+      })
+    );
+    const err = await new ZenMoneyAPI("t", 20)
+      .diff({ currentClientTimestamp: 1, serverTimestamp: 0 })
+      .catch((e) => e);
+    expect(err).toBeInstanceOf(ZenMoneyError);
+    expect(err.uncertain).toBe(true);
+    expect(err.message).toContain("did not answer");
+  });
+
+  it.each([
+    ["90000", 90_000],
+    ["", 30_000],
+    ["abc", 30_000],
+    ["0", 30_000],
+    ["2147483648", 30_000],
+  ])("with ZENMONEY_TIMEOUT_MS=%j waits %d ms", async (value, expected) => {
+    vi.stubEnv("ZENMONEY_TIMEOUT_MS", value);
+    const timeout = vi.spyOn(AbortSignal, "timeout");
+    mockFetch(jsonResponse(OK_DIFF));
+    await new ZenMoneyAPI("t").diff({ currentClientTimestamp: 1, serverTimestamp: 0 });
+    expect(timeout).toHaveBeenCalledWith(expected);
   });
 
   it("stops when the caller cancels", async () => {
