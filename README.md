@@ -38,20 +38,15 @@ Fork of [artarasov/zenmoney-mcp](https://github.com/artarasov/zenmoney-mcp). Bra
 
 ## What this fork changes
 
-Each item is one `patch/*` branch off upstream `main`.
+Each item is one `patch/*` branch off upstream `main`, not merged there yet.
 
 - `delete-transaction`: new `delete_transaction` tool. Takes one id or a list, needs `confirm: true`, and sends nothing if any id is unknown. Deletion marks the transaction deleted, the way the ZenMoney apps do. ZenMoney ignores attempts to un-delete, so `restore_transaction` brings a deleted one back as a copy with a new id and skips one that is already back.
 - `strict-names`: account and category names resolve by id, then exact title, then a unique substring. A name that still matches several entities is an error listing the candidates, and an active account wins over an archived one with the same title. Unknown categories and unknown `list_transactions` filters are errors instead of being dropped.
-- `apply-write-response`: writes apply the server's response (recomputed balances, changes from other devices) instead of only taking its `serverTimestamp`, which hid those changes until a full sync. Confirmations describe what the server kept and warn when it kept a different version.
-- `serialize-diff` (on top of `apply-write-response`): `/v8/diff/` requests run one at a time, so a slower response can't move `serverTimestamp` back when a client calls tools in parallel, and two parallel edits of one transaction don't undo each other.
 - `full-sync-replace`: `sync_data` with `force_full` replaces local state instead of merging into it, so entities removed on the server disappear.
-- `list-date-bounds`: `days` counts local calendar days and stops at today, so future-dated transactions no longer show up as recent.
-- `list-order`: listing is sorted by date, then creation time, and says "N of M" when `limit` cut it.
 - `list-provenance`: `[HOLD]` marks unsettled card authorizations; `show_provenance` adds creation time and bank import ids, which tell a re-imported duplicate from a real second operation.
 - `show-deleted`: `show_deleted` includes transactions deleted on the server, marked `[DELETED]`.
 - `validate-dates`: every date parameter must be a real `YYYY-MM-DD` date; `2026-02-30` used to pass.
 - `transfer-same-account`: a transfer to the account it comes from is rejected.
-- `transfer-amounts`: a transfer whose two sides differ (currency exchange) shows both amounts.
 
 ## Planned operations
 
