@@ -771,6 +771,32 @@ describe("list_transactions", () => {
     expect(text).not.toContain("income bankID");
   });
 
+  it("should list a transaction without a usable creation time", async () => {
+    await setup({
+      transactions: [
+        makeTransaction({
+          id: "tx-undated",
+          outcome: 10,
+          created: undefined as unknown as number,
+          outcomeBankID: "bank-op-43",
+          date: "2026-03-20",
+        }),
+        makeTransaction({ id: "tx-dated", outcome: 20, created: 1773964800, date: "2026-03-20" }),
+      ],
+    });
+
+    const result = await callTool("list_transactions", {
+      start_date: "2026-03-01",
+      end_date: "2026-03-31",
+      show_provenance: true,
+    });
+
+    expect(result.isError).toBeFalsy();
+    const text = getTextContent(result);
+    expect(text).toContain("created: unknown, outcome bankID: bank-op-43");
+    expect(text).toContain("created: 2026-03-20T00:00:00Z");
+  });
+
   it("should filter deleted transactions by an account or category that is gone", async () => {
     await setup({
       transactions: [

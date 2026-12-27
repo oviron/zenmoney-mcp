@@ -93,9 +93,17 @@ export function formatTransactionLine(state: ZenState, t: Transaction): string {
   return `${t.date} | ${type.padEnd(8)} | ${amountStr.padEnd(20)} | ${cats.padEnd(15)} | ${payeeStr}${commentStr}${holdStr}${deletedStr} | id: ${t.id}`;
 }
 
+/**
+ * Creation time in ISO 8601, or null when the transaction has no usable one:
+ * toISOString throws on an invalid date, which would fail the whole listing.
+ */
+export function createdAt(t: Transaction): string | null {
+  const date = new Date((t.created || NaN) * 1000);
+  return Number.isNaN(date.getTime()) ? null : date.toISOString().replace(".000Z", "Z");
+}
+
 export function formatProvenance(t: Transaction): string {
-  const created = new Date(t.created * 1000).toISOString().replace(".000Z", "Z");
-  const parts = [`created: ${created}`];
+  const parts = [`created: ${createdAt(t) ?? "unknown"}`];
   if (t.outcomeBankID) parts.push(`outcome bankID: ${t.outcomeBankID}`);
   if (t.incomeBankID) parts.push(`income bankID: ${t.incomeBankID}`);
   return parts.join(", ");

@@ -5,7 +5,7 @@ import type { Transaction } from "../api.js";
 import { debtAccounts, debtCounterparty } from "../lib/debts.js";
 import { isoDate, localDate } from "../lib/dates.js";
 import { resolveAccountStrict, resolveTagStrict } from "../lib/resolve.js";
-import { accountTitle, currencyOf, formatTransactionLine, formatProvenance, transactionType } from "../lib/format.js";
+import { accountTitle, currencyOf, formatTransactionLine, createdAt, formatProvenance, transactionType } from "../lib/format.js";
 import { toolError, toolText } from "../lib/result.js";
 
 export const MAX_TRANSACTION_OUTPUT_LENGTH = 50_000;
@@ -25,7 +25,7 @@ const transactionSchema = z.object({
   categories: z.array(z.string()), payee: z.string(), comment: z.string().optional(),
   hold: z.boolean(), deleted: z.boolean(),
   provenance: z.object({
-    createdAt: z.string().describe("Creation timestamp in ISO 8601, as displayed"),
+    createdAt: z.string().nullable().describe("Creation timestamp in ISO 8601, as displayed; null if unknown"),
     outcomeBankId: z.string().optional(), incomeBankId: z.string().optional(),
   }).optional().describe("Present only when show_provenance is true"),
 });
@@ -51,7 +51,7 @@ function transactionData(state: ZenState, t: Transaction, provenance: boolean): 
     ...(t.comment ? { comment: t.comment } : {}),
     hold: Boolean(t.hold), deleted: t.deleted,
     ...(provenance ? { provenance: {
-      createdAt: new Date(t.created * 1000).toISOString().replace(".000Z", "Z"),
+      createdAt: createdAt(t),
       ...(t.outcomeBankID ? { outcomeBankId: t.outcomeBankID } : {}),
       ...(t.incomeBankID ? { incomeBankId: t.incomeBankID } : {}),
     } } : {}),
